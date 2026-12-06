@@ -53,7 +53,7 @@ class LeadFormController extends Controller
         (function () {
             var s = document.currentScript;
             var iframe = document.createElement('iframe');
-            iframe.src = '{$src}';
+            iframe.src = '{$src}#aqref=' + encodeURIComponent(location.href);
             iframe.id = '{$frameId}';
             iframe.style.width = '100%';
             iframe.style.border = '0';
@@ -122,7 +122,7 @@ class LeadFormController extends Controller
         $js = <<<JS
         (function () {
             if (document.getElementById('aqw-root-{$tk}')) { return; }
-            var SIDE='{$side}', COLOR='{$color}', AVATAR='{$avatar}', GREET='{$greet}', TITLE='{$title}', SRC='{$src}';
+            var SIDE='{$side}', COLOR='{$color}', AVATAR='{$avatar}', GREET='{$greet}', TITLE='{$title}', SRC='{$src}#aqref=' + encodeURIComponent(location.href);
             function aqwTrack(ev) {
                 try {
                     window.dataLayer = window.dataLayer || [];
@@ -567,6 +567,28 @@ class LeadFormController extends Controller
     }
 
     /**
+     * URL de la página desde la que se envió el formulario. Prefiere el campo
+     * `page_url` (la página real del sitio del cliente, que captura el JS del
+     * iframe) sobre el `Referer`, que en un iframe apunta al propio CRM. Solo
+     * acepta URLs http/https para no guardar texto arbitrario ni esquemas raros.
+     */
+    protected function resolveLandingUrl(Request $request): ?string
+    {
+        $candidate = (string) ($request->input('page_url') ?: $request->headers->get('referer'));
+        $candidate = trim($candidate);
+
+        if ($candidate === '' || ! preg_match('#^https?://#i', $candidate)) {
+            return null;
+        }
+
+        if (! filter_var($candidate, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+
+        return Str::limit($candidate, 250, '');
+    }
+
+    /**
      * Crea el lead a partir de los datos validados.
      *
      * @param  array<string, mixed>  $data
@@ -583,7 +605,7 @@ class LeadFormController extends Controller
             'source_id' => $form->source_id,
             'campaign_id' => $form->campaign_id,
             'lead_form_id' => $form->id,
-            'landing' => Str::limit((string) $request->headers->get('referer'), 250, ''),
+            'landing' => $this->resolveLandingUrl($request),
             'captured_by' => null,
         ]);
 

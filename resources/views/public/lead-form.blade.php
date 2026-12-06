@@ -120,6 +120,10 @@
             <form method="POST" action="{{ route('public.forms.submit', $form->token) }}" novalidate>
                 <input type="hidden" name="_nonce" value="{{ $nonce }}">
 
+                {{-- Página desde la que se envió (la del sitio del cliente, no la del iframe).
+                     La rellena JS con la URL del padre; se conserva en reintentos vía $old. --}}
+                <input type="hidden" name="page_url" id="aq-page-url" value="{{ $old['page_url'] ?? '' }}">
+
                 {{-- Honeypot: invisible para humanos, tentador para bots. --}}
                 <div class="aq-hp" aria-hidden="true">
                     <label>{{ $t['honeypot'] }}
@@ -166,6 +170,24 @@
     </div>
 
     <script>
+        (function () {
+            // Página de origen: la URL del sitio del cliente donde está incrustado el
+            // formulario. Dentro de un iframe, el script de incrustación la pasa en el
+            // hash (#aqref=...); si no, usamos document.referrer (la página padre).
+            try {
+                var pageField = document.getElementById('aq-page-url');
+                if (pageField && !pageField.value) {
+                    var ref = '';
+                    var m = (window.location.hash || '').match(/aqref=([^&]+)/);
+                    if (m) {
+                        try { ref = decodeURIComponent(m[1]); } catch (e) { ref = ''; }
+                    }
+                    if (!ref) { ref = document.referrer || ''; }
+                    if (/^https?:\/\//i.test(ref)) { pageField.value = ref; }
+                }
+            } catch (e) {}
+        })();
+
         (function () {
             var token = '{{ $form->token }}';
             function reportHeight() {

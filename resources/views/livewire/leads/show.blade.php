@@ -455,6 +455,16 @@ new #[Layout('layouts.app')] class extends Component
                         <div class="flex justify-between"><dt class="text-slate-500 dark:text-slate-400">{{ __('Campaña') }}</dt><dd class="text-slate-900 dark:text-slate-100">{{ $lead->campaign?->name ?: '—' }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500 dark:text-slate-400">{{ __('Tipo de proyecto') }}</dt><dd class="text-slate-900 dark:text-slate-100">{{ $lead->projectType?->name ?: '—' }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500 dark:text-slate-400">{{ __('Vendedor') }}</dt><dd class="text-slate-900 dark:text-slate-100">{{ $lead->vendor?->name ?: '—' }}</dd></div>
+                        @if ($lead->landing)
+                            <div class="flex justify-between gap-3">
+                                <dt class="shrink-0 text-slate-500 dark:text-slate-400">{{ __('Página de origen') }}</dt>
+                                <dd class="min-w-0 text-right">
+                                    <a href="{{ $lead->landing }}" target="_blank" rel="noopener nofollow"
+                                       title="{{ $lead->landing }}"
+                                       class="block truncate text-brand-600 hover:text-brand-700 dark:text-brand-400">{{ \Illuminate\Support\Str::after($lead->landing, '://') }}</a>
+                                </dd>
+                            </div>
+                        @endif
                     </dl>
                     @if ($lead->description)
                         <p class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300">{{ $lead->description }}</p>
