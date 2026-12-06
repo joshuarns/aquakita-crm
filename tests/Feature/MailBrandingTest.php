@@ -41,4 +41,21 @@ class MailBrandingTest extends TestCase
         // …y nunca incrusta una imagen (que sería el logo por defecto de la plataforma).
         $this->assertStringNotContainsString('cid:', $html);
     }
+
+    public function test_team_mail_shows_origin_page_url(): void
+    {
+        $company = $this->company('ACME');
+
+        app(Tenancy::class)->set($company->id);
+        $lead = Lead::factory()->create([
+            'company_id' => $company->id,
+            'landing' => 'https://cliente.com/landing/promo',
+        ]);
+        app(Tenancy::class)->set(null);
+
+        $html = (new LeadReceivedMail($lead))->render();
+
+        $this->assertStringContainsString('Formulario enviado desde', $html);
+        $this->assertStringContainsString('https://cliente.com/landing/promo', $html);
+    }
 }

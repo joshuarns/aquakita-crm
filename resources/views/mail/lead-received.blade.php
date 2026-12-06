@@ -36,17 +36,19 @@
                                     <strong>{{ $label }}:</strong> {{ $value }}
                                 </p>
                             @endforeach
+                            @if ($lead->landing)
+                                <p style="margin:18px 0 0;padding-top:16px;border-top:1px solid #eef2f5;font-size:15px;line-height:1.5;color:#1f2937;">
+                                    <strong>Formulario enviado desde:</strong><br>
+                                    <a href="{{ $lead->landing }}" style="color:#0e7490;word-break:break-all;">{{ $lead->landing }}</a>
+                                </p>
+                            @endif
                         </td>
                     </tr>
                     <tr>
                         <td align="center" style="padding:18px 10px 6px;color:#9ca3af;font-size:12px;line-height:1.6;word-break:break-all;">
                             @if ($lead->source?->name)
-                                {{ $lead->source->name }}@if ($lead->landing) · @endif
+                                {{ $lead->source->name }}<br>
                             @endif
-                            @if ($lead->landing)
-                                <a href="{{ $lead->landing }}" style="color:#9ca3af;">{{ $lead->landing }}</a>
-                            @endif
-                            <br>
                             {{ $lead->created_at?->timezone(config('app.timezone'))->translatedFormat('d \d\e F \d\e Y, g:i a') }}
                         </td>
                     </tr>
