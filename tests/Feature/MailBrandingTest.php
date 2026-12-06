@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\LeadReceivedMail;
+use App\Models\Campaign;
 use App\Models\Company;
 use App\Models\Lead;
 use App\Support\Tenancy;
@@ -57,5 +58,42 @@ class MailBrandingTest extends TestCase
 
         $this->assertStringContainsString('Formulario enviado desde', $html);
         $this->assertStringContainsString('https://cliente.com/landing/promo', $html);
+    }
+
+    public function test_team_mail_subject_includes_campaign_name(): void
+    {
+        $company = $this->company('ACME');
+
+        app(Tenancy::class)->set($company->id);
+        $campaign = Campaign::create([
+            'company_id' => $company->id,
+            'name' => 'ARNULFO',
+        ]);
+        $lead = Lead::factory()->create([
+            'company_id' => $company->id,
+            'campaign_id' => $campaign->id,
+        ]);
+
+        $subject = (new LeadReceivedMail($lead))->envelope()->subject;
+        app(Tenancy::class)->set(null);
+
+        $this->assertStringContainsString('ARNULFO', $subject);
+        $this->assertStringContainsString($lead->full_name, $subject);
+    }
+
+    public function test_team_mail_subject_falls_back_without_campaign(): void
+    {
+        $company = $this->company('ACME');
+
+        app(Tenancy::class)->set($company->id);
+        $lead = Lead::factory()->create([
+            'company_id' => $company->id,
+            'campaign_id' => null,
+        ]);
+
+        $subject = (new LeadReceivedMail($lead))->envelope()->subject;
+        app(Tenancy::class)->set(null);
+
+        $this->assertStringContainsString('Nuevo lead desde la web', $subject);
     }
 }
