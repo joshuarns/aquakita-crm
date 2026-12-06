@@ -170,8 +170,10 @@ class LeadForm extends Model
                 'error_domain' => 'Este formulario no está autorizado para este dominio.',
                 'error_captcha' => 'No pudimos verificar que eres humano. Recarga la página e inténtalo de nuevo.',
                 'wa_greeting' => 'Hola, soy :name.',
+                'wa_visiting' => 'Estoy visitando la página',
                 'wa_phone' => 'Tel',
                 'wa_email' => 'Correo',
+                'wa_write' => 'Escriba su mensaje:',
             ],
             'en' => [
                 'select' => 'Select…',
@@ -190,8 +192,10 @@ class LeadForm extends Model
                 'error_domain' => 'This form is not authorized for this domain.',
                 'error_captcha' => 'We could not verify you are human. Please reload the page and try again.',
                 'wa_greeting' => 'Hi, I am :name.',
+                'wa_visiting' => 'I am visiting the page',
                 'wa_phone' => 'Phone',
                 'wa_email' => 'Email',
+                'wa_write' => 'Type your message:',
             ],
             'pt' => [
                 'select' => 'Selecione…',
@@ -210,8 +214,10 @@ class LeadForm extends Model
                 'error_domain' => 'Este formulário não está autorizado para este domínio.',
                 'error_captcha' => 'Não foi possível verificar que você é humano. Recarregue a página e tente novamente.',
                 'wa_greeting' => 'Olá, sou :name.',
+                'wa_visiting' => 'Estou visitando a página',
                 'wa_phone' => 'Tel',
                 'wa_email' => 'E-mail',
+                'wa_write' => 'Escreva sua mensagem:',
             ],
         ];
 
