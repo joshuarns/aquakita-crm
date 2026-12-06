@@ -23,10 +23,15 @@ class LeadReceivedMail extends Mailable
     public function envelope(): Envelope
     {
         $company = $this->lead->ownerCompany();
+        $campaign = $this->lead->campaign?->name;
+
+        $subject = $campaign
+            ? "Nuevo lead [{$campaign}]: {$this->lead->full_name}"
+            : 'Nuevo lead desde la web: '.$this->lead->full_name;
 
         return new Envelope(
             from: $company ? new Address($company->mailFromAddress(), $company->mailFromName()) : null,
-            subject: 'Nuevo lead desde la web: '.$this->lead->full_name,
+            subject: $subject,
         );
     }
 
