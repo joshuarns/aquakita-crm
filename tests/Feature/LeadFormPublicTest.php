@@ -95,6 +95,34 @@ class LeadFormPublicTest extends TestCase
         $this->assertDatabaseHas('timeline_events', ['lead_id' => $lead->id, 'type' => 'captured']);
     }
 
+    public function test_submission_stores_origin_page_url(): void
+    {
+        $form = LeadForm::factory()->create();
+
+        $this->post(route('public.forms.submit', $form->token), [
+            '_nonce' => $this->freshNonce(),
+            'page_url' => 'https://cliente.com/landing/promo?utm=ads',
+            'first_name' => 'Ana',
+            'email' => 'ana@example.com',
+        ])->assertOk();
+
+        $this->assertSame('https://cliente.com/landing/promo?utm=ads', Lead::first()->landing);
+    }
+
+    public function test_submission_rejects_non_url_page_value(): void
+    {
+        $form = LeadForm::factory()->create();
+
+        $this->post(route('public.forms.submit', $form->token), [
+            '_nonce' => $this->freshNonce(),
+            'page_url' => 'javascript:alert(1)',
+            'first_name' => 'Ana',
+            'email' => 'ana@example.com',
+        ])->assertOk();
+
+        $this->assertNull(Lead::first()->landing);
+    }
+
     public function test_new_web_lead_notifies_admins_and_supervisors(): void
     {
         Mail::fake();
