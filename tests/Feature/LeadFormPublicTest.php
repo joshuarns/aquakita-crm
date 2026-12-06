@@ -195,6 +195,25 @@ class LeadFormPublicTest extends TestCase
             ->assertSee('https://wa.me/525512345678', escape: false);
     }
 
+    public function test_whatsapp_handoff_message_includes_origin_site_and_prompt(): void
+    {
+        $form = LeadForm::factory()->create([
+            'whatsapp_number' => '+52 55 1234 5678',
+        ]);
+
+        $this->post(route('public.forms.submit', $form->token), [
+            '_nonce' => $this->freshNonce(),
+            'first_name' => 'Ana',
+            'email' => 'ana@example.com',
+            'page_url' => 'https://www.aquakita.com/landing/promo',
+        ])
+            ->assertOk()
+            // El host de la landing (sin www.) va en el mensaje prellenado…
+            ->assertSee('Estoy%20visitando%20la%20p%C3%A1gina%20aquakita.com', escape: false)
+            // …y el mensaje cierra invitando a escribir.
+            ->assertSee('Escriba%20su%20mensaje', escape: false);
+    }
+
     public function test_no_whatsapp_link_without_number(): void
     {
         $form = LeadForm::factory()->create(['whatsapp_number' => null]);

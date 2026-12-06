@@ -284,17 +284,43 @@ class LeadFormController extends Controller
 
         $t = $form->uiStrings();
         $lines = [str_replace(':name', $lead->full_name, $t['wa_greeting'])];
-        if ($lead->phone) {
-            $lines[] = $t['wa_phone'].': '.$lead->phone;
+
+        if ($site = $this->landingSiteName($lead->landing)) {
+            $lines[] = $t['wa_visiting'].' '.$site;
         }
         if ($lead->email) {
             $lines[] = $t['wa_email'].': '.$lead->email;
+        }
+        if ($lead->phone) {
+            $lines[] = $t['wa_phone'].': '.$lead->phone;
         }
         if ($lead->description) {
             $lines[] = $lead->description;
         }
 
+        $lines[] = '';
+        $lines[] = $t['wa_write'];
+
         return 'https://wa.me/'.$number.'?text='.rawurlencode(implode("\n", $lines));
+    }
+
+    /**
+     * Nombre legible del sitio de origen para el saludo de WhatsApp:
+     * el host de la URL de la landing, sin «www.».
+     */
+    protected function landingSiteName(?string $landing): ?string
+    {
+        if (blank($landing)) {
+            return null;
+        }
+
+        $host = parse_url($landing, PHP_URL_HOST);
+
+        if (! is_string($host) || blank($host)) {
+            return null;
+        }
+
+        return preg_replace('/^www\./i', '', $host);
     }
 
     /**
