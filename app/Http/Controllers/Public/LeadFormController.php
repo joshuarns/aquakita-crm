@@ -75,6 +75,16 @@ class LeadFormController extends Controller
                     }
                 } catch (err) {}
             }
+            // Clic en «Continuar por WhatsApp» dentro del formulario: conversión en esta página.
+            // gtag_report_conversion se llama sin URL para que solo registre (WhatsApp ya lo abrió el botón).
+            function aqwWhatsapp() {
+                aqwTrack('aquakita_whatsapp_click');
+                try {
+                    if (typeof window.gtag_report_conversion === 'function') {
+                        window.gtag_report_conversion();
+                    }
+                } catch (err) {}
+            }
             window.addEventListener('message', function (e) {
                 if (!e.data || e.data.aquakitaForm !== '{$form->token}') {
                     return;
@@ -84,6 +94,9 @@ class LeadFormController extends Controller
                 }
                 if (e.data.submitted) {
                     aqwTrack('aquakita_form_submit');
+                }
+                if (e.data.whatsapp) {
+                    aqwWhatsapp();
                 }
                 if (e.data.redirect) {
                     window.top.location.href = e.data.redirect;
@@ -129,6 +142,16 @@ class LeadFormController extends Controller
                     window.dataLayer.push({ event: ev, form_id: '{$tk}', form_name: '{$name}' });
                     if (typeof window.gtag === 'function') {
                         window.gtag('event', ev === 'aquakita_form_submit' ? 'generate_lead' : ev, { form_id: '{$tk}', form_name: '{$name}' });
+                    }
+                } catch (err) {}
+            }
+            // Clic en «Continuar por WhatsApp» dentro del formulario: conversión en esta página.
+            // gtag_report_conversion se llama sin URL para que solo registre (WhatsApp ya lo abrió el botón).
+            function aqwWhatsapp() {
+                aqwTrack('aquakita_whatsapp_click');
+                try {
+                    if (typeof window.gtag_report_conversion === 'function') {
+                        window.gtag_report_conversion();
                     }
                 } catch (err) {}
             }
@@ -210,6 +233,7 @@ class LeadFormController extends Controller
                 if (!e.data || e.data.aquakitaForm !== '{$tk}') { return; }
                 // No cerramos el panel tras enviar: el usuario puede tocar «Continuar por WhatsApp».
                 if (e.data.submitted) { aqwTrack('aquakita_form_submit'); }
+                if (e.data.whatsapp) { aqwWhatsapp(); }
                 if (e.data.redirect) { window.top.location.href = e.data.redirect; }
             });
 
