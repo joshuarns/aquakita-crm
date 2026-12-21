@@ -123,7 +123,7 @@ class LeadFormController extends Controller
         $tk = $form->token;
         $src = route('public.forms.show', $tk);
         $color = $form->accent_color ?: '#0e7490';
-        $avatar = $form->launcher_avatar ?: ($form->company?->logoUrl() ?? route('brand.logo'));
+        $avatar = $form->avatarUrl();
         $greet = addslashes($form->launcher_label ?: $t['greeting_default']);
         $side = $form->launcher_position === 'left' ? 'left' : 'right';
         $title = addslashes($form->company?->name ?? config('app.name', 'Aquakita'));
@@ -245,6 +245,22 @@ class LeadFormController extends Controller
         return response($js, 200, [
             'Content-Type' => 'application/javascript; charset=utf-8',
             'Cache-Control' => 'public, max-age=300',
+        ]);
+    }
+
+    /**
+     * Imagen del avatar subida para el widget.
+     */
+    public function avatar(string $token): Response
+    {
+        $form = $this->resolveForm($token);
+
+        abort_if(blank($form->launcher_avatar_image), 404);
+
+        return response(base64_decode($form->launcher_avatar_image), 200, [
+            'Content-Type' => $form->launcher_avatar_mime ?: 'image/png',
+            'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

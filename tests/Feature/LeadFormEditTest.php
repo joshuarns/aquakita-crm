@@ -6,6 +6,7 @@ use App\Models\LeadForm;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Volt\Volt;
 use Tests\TestCase;
 
@@ -134,5 +135,57 @@ class LeadFormEditTest extends TestCase
             'whatsapp_number' => '+52 55 9999 0000',
             'whatsapp_label' => 'Enviar mis datos por WhatsApp',
         ]);
+    }
+
+    public function test_editor_has_no_analytics_field(): void
+    {
+        Volt::actingAs($this->admin())
+            ->test('catalogs.form-edit', ['form' => LeadForm::factory()->create()])
+            ->assertSee('Notificaciones')
+            ->assertDontSee('ID de Google Analytics');
+    }
+
+    public function test_admin_can_upload_widget_avatar_and_widget_uses_it(): void
+    {
+        $form = LeadForm::factory()->create(['display_mode' => 'floating', 'launcher_avatar' => 'https://example.com/old.jpg']);
+
+        Volt::actingAs($this->admin())
+            ->test('catalogs.form-edit', ['form' => $form])
+            ->set('avatarFile', UploadedFile::fake()->image('asesor.png', 200, 200))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $form->refresh();
+        $this->assertNull($form->launcher_avatar);
+        $this->assertSame('image/png', $form->launcher_avatar_mime);
+        $this->assertNotEmpty($form->launcher_avatar_image);
+
+        $this->get(route('public.forms.avatar', $form->token))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        $this->get(route('public.forms.widget', $form->token))
+            ->assertSee(route('public.forms.avatar', $form->token), escape: false)
+            ->assertDontSee('old.jpg');
+    }
+
+    public function test_avatar_must_be_an_image_and_can_be_removed(): void
+    {
+        $form = LeadForm::factory()->create([
+            'display_mode' => 'floating',
+            'launcher_avatar_image' => base64_encode('fake'),
+            'launcher_avatar_mime' => 'image/png',
+        ]);
+
+        Volt::actingAs($this->admin())
+            ->test('catalogs.form-edit', ['form' => $form])
+            ->set('avatarFile', UploadedFile::fake()->create('virus.svg', 10, 'image/svg+xml'))
+            ->call('save')
+            ->assertHasErrors('avatarFile')
+            ->set('avatarFile', null)
+            ->call('removeAvatar');
+
+        $this->assertNull($form->fresh()->launcher_avatar_image);
+        $this->get(route('public.forms.avatar', $form->token))->assertNotFound();
     }
 }
