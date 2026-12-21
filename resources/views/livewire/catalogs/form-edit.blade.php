@@ -6,9 +6,12 @@ use App\Models\Source;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
+use Livewire\WithFileUploads;
 
 new #[Layout('layouts.app')] class extends Component
 {
+    use WithFileUploads;
+
     public LeadForm $form;
 
     public string $name = '';
@@ -19,7 +22,6 @@ new #[Layout('layouts.app')] class extends Component
     public string $redirect_url = '';
     public string $allowed_domains = '';
     public string $notify_emails = '';
-    public string $analytics_id = '';
     public string $accent_color = '#0e7490';
 
     // Estilo del formulario (fondo, borde, radios, padding).
@@ -39,6 +41,9 @@ new #[Layout('layouts.app')] class extends Component
     public string $launcher_label = '';
     public string $launcher_icon = '';
     public string $launcher_avatar = '';
+
+    /** Imagen nueva del avatar del widget (se guarda en base64 en la BD). */
+    public $avatarFile = null;
     public string $launcher_position = 'right';
     public string $whatsapp_number = '';
     public string $whatsapp_label = '';
@@ -61,7 +66,6 @@ new #[Layout('layouts.app')] class extends Component
         $this->redirect_url = (string) $form->redirect_url;
         $this->allowed_domains = collect($form->allowed_domains ?: [])->implode("\n");
         $this->notify_emails = collect($form->notify_emails ?: [])->implode("\n");
-        $this->analytics_id = (string) $form->analytics_id;
         $this->accent_color = $form->accent_color ?: '#0e7490';
 
         $style = $form->style();
@@ -128,7 +132,6 @@ new #[Layout('layouts.app')] class extends Component
             'campaign_id' => ['nullable', 'exists:campaigns,id'],
             'success_message' => ['nullable', 'string', 'max:500'],
             'redirect_url' => ['nullable', 'url', 'max:255'],
-            'analytics_id' => ['nullable', 'string', 'max:40', 'regex:/^(G-|GT-|GTM-|AW-|UA-)[A-Z0-9-]+$/i'],
             'accent_color' => ['required', 'string', 'max:20'],
             'bg_color' => ['required', 'string', 'max:20'],
             'text_color' => ['required', 'string', 'max:20'],
@@ -142,6 +145,7 @@ new #[Layout('layouts.app')] class extends Component
             'launcher_label' => ['nullable', 'string', 'max:60'],
             'launcher_icon' => ['nullable', 'string', 'max:8'],
             'launcher_avatar' => ['nullable', 'url', 'max:500'],
+            'avatarFile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:1024'], // 1 MB
             'launcher_position' => ['in:right,left'],
             'whatsapp_number' => ['nullable', 'string', 'max:25'],
             'whatsapp_label' => ['nullable', 'string', 'max:60'],
@@ -191,7 +195,6 @@ new #[Layout('layouts.app')] class extends Component
             'redirect_url' => $this->redirect_url ?: null,
             'allowed_domains' => $domains ?: null,
             'notify_emails' => $emails ?: null,
-            'analytics_id' => trim($this->analytics_id) ?: null,
             'accent_color' => $this->accent_color,
             'bg_color' => $this->bg_color,
             'text_color' => $this->text_color,
@@ -206,12 +209,45 @@ new #[Layout('layouts.app')] class extends Component
             'launcher_label' => $this->launcher_label ?: null,
             'launcher_icon' => $this->launcher_icon ?: null,
             'launcher_avatar' => $this->launcher_avatar ?: null,
+            ...$this->uploadedAvatar(),
             'launcher_position' => $this->launcher_position,
             'whatsapp_number' => $this->whatsapp_number ?: null,
             'whatsapp_label' => $this->whatsapp_label ?: null,
         ]);
 
+        $this->avatarFile = null;
+
         session()->flash('status', $this->form->isFloating() ? 'Widget guardado.' : 'Formulario guardado.');
+    }
+
+    /**
+     * Columnas del avatar subido; al subir una imagen se descarta la URL anterior.
+     *
+     * @return array<string, string|null>
+     */
+    protected function uploadedAvatar(): array
+    {
+        if (! $this->avatarFile) {
+            return [];
+        }
+
+        $this->launcher_avatar = '';
+
+        return [
+            'launcher_avatar' => null,
+            'launcher_avatar_image' => base64_encode(file_get_contents($this->avatarFile->getRealPath())),
+            'launcher_avatar_mime' => $this->avatarFile->getMimeType(),
+        ];
+    }
+
+    /**
+     * Quita el avatar del widget: vuelve a mostrarse el logo de la empresa.
+     */
+    public function removeAvatar(): void
+    {
+        $this->form->update(['launcher_avatar' => null, 'launcher_avatar_image' => null, 'launcher_avatar_mime' => null]);
+        $this->launcher_avatar = '';
+        $this->avatarFile = null;
     }
 
     public function with(): array
@@ -570,10 +606,21 @@ new #[Layout('layouts.app')] class extends Component
                             </div>
                         </div>
                         <div>
-                            <label class="label">Avatar — URL de imagen (opcional)</label>
-                            <input type="url" wire:model="launcher_avatar" placeholder="https://tusitio.com/agente.jpg" class="input">
-                            @error('launcher_avatar') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                            <p class="mt-1 text-xs text-muted">Foto de un asesor (recomendado, genera más confianza). Vacío = usa el logo.</p>
+                            <label class="label">Avatar (opcional)</label>
+                            <div class="flex items-center gap-4">
+                                <img src="{{ $avatarFile && ! $errors->has('avatarFile') ? $avatarFile->temporaryUrl() : $form->avatarUrl() }}" alt=""
+                                     class="h-16 w-16 shrink-0 rounded-full border border-slate-200 object-cover surface-muted dark:border-slate-700">
+                                <div class="min-w-0">
+                                    <input type="file" wire:model="avatarFile" accept="image/png,image/jpeg,image/webp,image/gif" class="block text-sm text-slate-600 dark:text-slate-300">
+                                    <div wire:loading wire:target="avatarFile" class="text-xs text-muted">Subiendo…</div>
+                                    @if ($form->launcher_avatar_image || $form->launcher_avatar)
+                                        <button type="button" wire:click="removeAvatar" wire:confirm="¿Quitar el avatar? Se mostrará el logo de la empresa."
+                                                class="mt-1 text-xs font-medium text-red-600 hover:underline">Quitar avatar</button>
+                                    @endif
+                                </div>
+                            </div>
+                            @error('avatarFile') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            <p class="mt-1 text-xs text-muted">Foto de un asesor (recomendado, genera más confianza). JPG, PNG o WebP de hasta 1 MB; mejor cuadrada. Sin imagen = usa el logo. Se aplica al pulsar «Guardar cambios».</p>
                         </div>
                     </section>
                 @endif
@@ -588,15 +635,15 @@ new #[Layout('layouts.app')] class extends Component
 
             {{-- Columna derecha --}}
             <div class="space-y-6 lg:sticky lg:top-6">
-                {{-- Notificaciones y medición --}}
+                {{-- Notificaciones --}}
                 <section class="card card-pad space-y-5">
                     <div class="flex items-start gap-3">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                         </span>
                         <div>
-                            <h3 class="font-semibold text-slate-800 dark:text-slate-100">Notificaciones y medición</h3>
-                            <p class="text-xs text-muted">A quién avisar y cómo medir.</p>
+                            <h3 class="font-semibold text-slate-800 dark:text-slate-100">Notificaciones</h3>
+                            <p class="text-xs text-muted">A quién avisar de cada envío.</p>
                         </div>
                     </div>
                     <div>
@@ -604,12 +651,6 @@ new #[Layout('layouts.app')] class extends Component
                         <textarea wire:model="notify_emails" rows="2" placeholder="ventas@tuempresa.com&#10;gerente@tuempresa.com" class="textarea"></textarea>
                         @error('notify_emails') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                         <p class="mt-1 text-xs text-muted">Vacío = administradores y supervisores.</p>
-                    </div>
-                    <div>
-                        <label class="label">ID de Google Analytics / GTM (opcional)</label>
-                        <input type="text" wire:model="analytics_id" placeholder="G-XXXXXXXXXX  o  GTM-XXXXXXX" class="input">
-                        @error('analytics_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                        <p class="mt-1 text-xs text-muted">Mide el envío en la página del formulario. Si GA ya está en tu sitio, déjalo vacío.</p>
                     </div>
                     <button type="button" wire:click="save" class="btn-secondary btn-sm w-full">Guardar</button>
                 </section>

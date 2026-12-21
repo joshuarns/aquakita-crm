@@ -62,6 +62,16 @@ class LeadFormPublicTest extends TestCase
             ->assertDontSee('>Enviar<', escape: false);
     }
 
+    public function test_form_page_no_longer_loads_its_own_google_tag(): void
+    {
+        $form = LeadForm::factory()->create(['analytics_id' => 'G-OLDTAG123']);
+
+        $this->get(route('public.forms.show', $form->token))
+            ->assertOk()
+            ->assertDontSee('googletagmanager.com', escape: false)
+            ->assertDontSee('G-OLDTAG123');
+    }
+
     public function test_inactive_form_returns_404(): void
     {
         $form = LeadForm::factory()->inactive()->create();

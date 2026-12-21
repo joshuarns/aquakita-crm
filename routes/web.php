@@ -29,6 +29,7 @@ Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])-
 // Formularios web embebibles — endpoints públicos (sin autenticación).
 Route::get('f/{token}.js', [LeadFormController::class, 'script'])->whereAlphaNumeric('token')->name('public.forms.script');
 Route::get('f/{token}/widget.js', [LeadFormController::class, 'widget'])->whereAlphaNumeric('token')->name('public.forms.widget');
+Route::get('f/{token}/avatar', [LeadFormController::class, 'avatar'])->whereAlphaNumeric('token')->name('public.forms.avatar');
 Route::get('f/{token}', [LeadFormController::class, 'show'])->whereAlphaNumeric('token')->name('public.forms.show');
 Route::post('f/{token}', [LeadFormController::class, 'submit'])->whereAlphaNumeric('token')->name('public.forms.submit');
 

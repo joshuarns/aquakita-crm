@@ -19,6 +19,25 @@ class LeadForm extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * La imagen del avatar (base64) no se serializa: se sirve por su propia ruta.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['launcher_avatar_image'];
+
+    /**
+     * URL del avatar del widget: la imagen subida, la URL antigua o el logo de la empresa.
+     */
+    public function avatarUrl(): string
+    {
+        if (filled($this->launcher_avatar_image)) {
+            return route('public.forms.avatar', ['token' => $this->token, 'v' => $this->updated_at?->timestamp]);
+        }
+
+        return $this->launcher_avatar ?: ($this->company?->logoUrl() ?? route('brand.logo'));
+    }
+
     protected function casts(): array
     {
         return [
