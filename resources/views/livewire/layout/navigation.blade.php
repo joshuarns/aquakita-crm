@@ -97,6 +97,10 @@ new class extends Component
                     <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15l3-3 2 2 4-5"/></svg>
                     Reportes
                 </a>
+                <a href="{{ route('web-analytics') }}" wire:navigate class="nav-link {{ request()->routeIs('web-analytics') ? 'nav-link-active' : '' }}">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l3-4 3 2 4-6"/></svg>
+                    Métricas web
+                </a>
             @endcan
 
             @can('catalogs.manage')
