@@ -171,6 +171,35 @@
                     if (/^https?:\/\//i.test(ref)) { pageField.value = ref; }
                 }
             } catch (e) {}
+
+            // Registrar la vista (impresión) del formulario una sola vez por
+            // sesión, para calcular la tasa de conversión/rebote. Omitimos la
+            // previsualización interna del CRM: un iframe cuyo origen es el propio
+            // dominio del CRM (o sin URL de origen) no cuenta como visita real.
+            try {
+                var token = '{{ $form->token }}';
+                var vkey = 'aqv-' + token;
+                var seen = false;
+                try { seen = sessionStorage.getItem(vkey) === '1'; } catch (e) {}
+                if (!seen) {
+                    var pageUrl = (pageField && pageField.value) || '';
+                    var originHost = '';
+                    try { originHost = pageUrl ? new URL(pageUrl).host : ''; } catch (e) {}
+                    var inIframe = window.self !== window.top;
+                    var isPreview = inIframe && (originHost === '' || originHost === window.location.host);
+                    if (!isPreview) {
+                        var url = '{{ route('public.forms.view', $form->token) }}';
+                        var body = new FormData();
+                        body.append('page_url', pageUrl);
+                        if (navigator.sendBeacon) {
+                            navigator.sendBeacon(url, body);
+                        } else {
+                            fetch(url, { method: 'POST', body: body, keepalive: true });
+                        }
+                        try { sessionStorage.setItem(vkey, '1'); } catch (e) {}
+                    }
+                }
+            } catch (e) {}
         })();
 
         (function () {

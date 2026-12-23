@@ -312,6 +312,25 @@ class LeadFormController extends Controller
     }
 
     /**
+     * Registra una impresión del formulario (lo vio un visitante). El embed lo
+     * llama una vez por sesión al cargar; sirve para la tasa de conversión y de
+     * rebote. No devuelve contenido (204) y nunca bloquea al visitante.
+     */
+    public function view(Request $request, string $token): Response
+    {
+        $form = $this->resolveForm($token);
+
+        $key = 'lead-form-view:'.$form->id.':'.$request->ip();
+
+        if (! RateLimiter::tooManyAttempts($key, maxAttempts: 30)) {
+            RateLimiter::hit($key, decaySeconds: 60);
+            $form->recordView($this->resolveLandingUrl($request));
+        }
+
+        return response()->noContent();
+    }
+
+    /**
      * Arma el enlace wa.me para que el cliente continúe la conversación por
      * WhatsApp con el número del formulario, con sus datos ya escritos.
      */

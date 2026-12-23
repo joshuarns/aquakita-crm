@@ -31,6 +31,7 @@ Route::get('f/{token}.js', [LeadFormController::class, 'script'])->whereAlphaNum
 Route::get('f/{token}/widget.js', [LeadFormController::class, 'widget'])->whereAlphaNumeric('token')->name('public.forms.widget');
 Route::get('f/{token}/avatar', [LeadFormController::class, 'avatar'])->whereAlphaNumeric('token')->name('public.forms.avatar');
 Route::get('f/{token}', [LeadFormController::class, 'show'])->whereAlphaNumeric('token')->name('public.forms.show');
+Route::post('f/{token}/view', [LeadFormController::class, 'view'])->whereAlphaNumeric('token')->name('public.forms.view');
 Route::post('f/{token}', [LeadFormController::class, 'submit'])->whereAlphaNumeric('token')->name('public.forms.submit');
 
 Volt::route('dashboard', 'dashboard')

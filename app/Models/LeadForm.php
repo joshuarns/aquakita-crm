@@ -274,4 +274,52 @@ class LeadForm extends Model
     {
         return $this->hasMany(Lead::class);
     }
+
+    public function views(): HasMany
+    {
+        return $this->hasMany(FormView::class);
+    }
+
+    /**
+     * Registra una impresión del formulario (lo vio un visitante), agregada por
+     * día y por página de origen, e incrementa el contador rápido de vistas.
+     */
+    public function recordView(?string $landing): void
+    {
+        $key = Str::limit((string) $landing, 250, '');
+
+        $row = $this->views()->firstOrCreate(
+            ['landing' => $key, 'day' => now()->toDateString()],
+            ['views' => 0, 'company_id' => $this->company_id],
+        );
+
+        $row->increment('views');
+        $this->increment('views_count');
+    }
+
+    /**
+     * Porcentaje de visitantes que, tras ver el formulario, enviaron sus datos.
+     */
+    public function conversionRate(): float
+    {
+        if ($this->views_count <= 0) {
+            return 0.0;
+        }
+
+        // Acotamos a 100%: un envío sin su vista registrada (JS bloqueado, lead
+        // antiguo) no debe empujar la conversión por encima del 100%.
+        return round(min(100, $this->submissions_count / $this->views_count * 100), 1);
+    }
+
+    /**
+     * Tasa de rebote: visitantes que vieron el formulario y no enviaron nada.
+     */
+    public function bounceRate(): float
+    {
+        if ($this->views_count <= 0) {
+            return 0.0;
+        }
+
+        return round(max(0, 100 - $this->conversionRate()), 1);
+    }
 }

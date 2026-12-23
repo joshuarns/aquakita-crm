@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\LeadConfirmationMail;
 use App\Mail\LeadReceivedMail;
 use App\Models\Company;
+use App\Models\FormView;
 use App\Models\Lead;
 use App\Models\LeadForm;
 use App\Models\Source;
@@ -501,5 +502,78 @@ class LeadFormPublicTest extends TestCase
         ])->assertStatus(422);
 
         $this->assertSame(0, Lead::count());
+    }
+
+    public function test_view_endpoint_records_an_impression(): void
+    {
+        $form = LeadForm::factory()->create();
+
+        $this->post(route('public.forms.view', $form->token), [
+            'page_url' => 'https://cliente.com/landing/promo',
+        ])->assertNoContent();
+
+        $this->assertSame(1, $form->fresh()->views_count);
+        $this->assertDatabaseHas('form_views', [
+            'lead_form_id' => $form->id,
+            'company_id' => $form->company_id,
+            'landing' => 'https://cliente.com/landing/promo',
+            'views' => 1,
+        ]);
+    }
+
+    public function test_views_of_same_page_and_day_increment_a_single_row(): void
+    {
+        $form = LeadForm::factory()->create();
+        $payload = ['page_url' => 'https://cliente.com/a'];
+
+        $this->post(route('public.forms.view', $form->token), $payload)->assertNoContent();
+        $this->post(route('public.forms.view', $form->token), $payload)->assertNoContent();
+
+        $this->assertSame(2, $form->fresh()->views_count);
+        $this->assertSame(1, FormView::where('lead_form_id', $form->id)->count());
+        $this->assertSame(2, (int) FormView::where('lead_form_id', $form->id)->value('views'));
+    }
+
+    public function test_view_without_origin_url_is_recorded_as_unknown(): void
+    {
+        $form = LeadForm::factory()->create();
+
+        $this->post(route('public.forms.view', $form->token))->assertNoContent();
+
+        $this->assertSame(1, $form->fresh()->views_count);
+        $this->assertDatabaseHas('form_views', [
+            'lead_form_id' => $form->id,
+            'landing' => '',
+            'views' => 1,
+        ]);
+    }
+
+    public function test_conversion_and_bounce_rates_from_counts(): void
+    {
+        $form = LeadForm::factory()->create([
+            'views_count' => 50,
+            'submissions_count' => 10,
+        ]);
+
+        $this->assertSame(20.0, $form->conversionRate());
+        $this->assertSame(80.0, $form->bounceRate());
+
+        $empty = LeadForm::factory()->create(['views_count' => 0, 'submissions_count' => 0]);
+
+        $this->assertSame(0.0, $empty->conversionRate());
+        $this->assertSame(0.0, $empty->bounceRate());
+    }
+
+    public function test_conversion_is_capped_and_bounce_never_negative(): void
+    {
+        // Más envíos que vistas (p. ej. un lead sin su vista registrada) no debe
+        // dar más de 100% de conversión ni rebote negativo.
+        $form = LeadForm::factory()->create([
+            'views_count' => 1,
+            'submissions_count' => 2,
+        ]);
+
+        $this->assertSame(100.0, $form->conversionRate());
+        $this->assertSame(0.0, $form->bounceRate());
     }
 }

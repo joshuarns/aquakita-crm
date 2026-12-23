@@ -72,9 +72,24 @@ new #[Layout('layouts.app')] class extends Component
                         </a>
                         <p class="text-sm text-slate-500 dark:text-slate-400">
                             {{ $widget->leads_count }} {{ Str::plural('lead', $widget->leads_count) }} ·
-                            {{ $widget->submissions_count }} envíos ·
                             WhatsApp: {{ $widget->whatsapp_number ?: 'sin configurar' }}
                         </p>
+                        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                            <span><span class="font-semibold text-slate-700 dark:text-slate-200">{{ number_format($widget->views_count) }}</span> vistas</span>
+                            <span><span class="font-semibold text-slate-700 dark:text-slate-200">{{ number_format($widget->submissions_count) }}</span> envíos</span>
+                            @if ($widget->views_count > 0)
+                                <span class="inline-flex items-center gap-1">
+                                    Conversión
+                                    <span class="rounded-full bg-green-100 px-2 py-0.5 font-semibold text-green-700 dark:bg-green-900/40 dark:text-green-300">{{ $widget->conversionRate() }}%</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1">
+                                    Rebote
+                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ $widget->bounceRate() }}%</span>
+                                </span>
+                            @else
+                                <span class="italic">Aún sin vistas registradas</span>
+                            @endif
+                        </div>
                     </div>
                     <div class="flex items-center gap-3">
                         <button wire:click="toggle({{ $widget->id }})"
