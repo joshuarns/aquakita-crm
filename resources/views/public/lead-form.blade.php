@@ -5,16 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $form->name }}</title>
-    @if ($form->analytics_id)
-        @if (Str::startsWith($form->analytics_id, 'GTM-'))
-            {{-- Google Tag Manager --}}
-            <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ $form->analytics_id }}');</script>
-        @else
-            {{-- Google Analytics 4 (gtag.js) --}}
-            <script async src="https://www.googletagmanager.com/gtag/js?id={{ $form->analytics_id }}"></script>
-            <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{ $form->analytics_id }}');</script>
-        @endif
-    @endif
     @php($accent = $form->accent_color ?: '#0e7490')
     @php($s = $form->style())
     <style>
@@ -74,9 +64,6 @@
     @endif
 </head>
 <body>
-    @if ($form->analytics_id && Str::startsWith($form->analytics_id, 'GTM-'))
-        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $form->analytics_id }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    @endif
     <div class="aq-card">
         @if ($success)
             <div class="aq-success">
@@ -86,21 +73,19 @@
                 <h2>{{ $t['thanks'] }}</h2>
                 <p>{{ $form->success_message ?: $t['success_default'] }}</p>
                 @if (! empty($whatsapp))
-                    <a class="aq-wa-btn" href="{{ $whatsapp }}" target="_blank" rel="noopener">
+                    <a class="aq-wa-btn" href="{{ $whatsapp }}" target="_blank" rel="noopener" onclick="aqWhatsappClick(this.href)">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12.04 2c-5.46 0-9.9 4.44-9.9 9.9 0 1.75.46 3.45 1.32 4.95L2 22l5.3-1.38a9.87 9.87 0 0 0 4.73 1.2h.01c5.46 0 9.9-4.44 9.9-9.9 0-2.64-1.03-5.13-2.9-7A9.82 9.82 0 0 0 12.04 2Zm5.8 14.17c-.25.69-1.44 1.32-1.98 1.37-.53.05-1.02.24-3.45-.72-2.9-1.15-4.76-4.12-4.9-4.31-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.29.58-.36.78-.36l.56.01c.18.01.42-.07.66.5.25.6.84 2.06.91 2.2.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.5-.14.14-.29.29-.12.57.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.48.21.55.33.07.12.07.69-.18 1.37Z"/></svg>
                         {{ $form->whatsapp_label ?: $t['whatsapp'] }}
                     </a>
                 @endif
             </div>
             <script>
+                {{-- Clic en «Continuar por WhatsApp»: la página que incrusta el formulario registra la conversión
+                     (gtag_report_conversion vive en esa página, no en este iframe). WhatsApp se abre con el enlace. --}}
+                function aqWhatsappClick(url) {
+                    try { window.parent.postMessage({ aquakitaForm: '{{ $form->token }}', whatsapp: url }, '*'); } catch (e) {}
+                }
                 try { window.parent.postMessage({ aquakitaForm: '{{ $form->token }}', submitted: true }, '*'); } catch (e) {}
-                @if ($form->analytics_id)
-                try {
-                    window.dataLayer = window.dataLayer || [];
-                    window.dataLayer.push({ event: 'aquakita_form_submit', form_id: '{{ $form->token }}', form_name: @json($form->name) });
-                    if (typeof window.gtag === 'function') { gtag('event', 'generate_lead', { form_id: '{{ $form->token }}', form_name: @json($form->name) }); }
-                } catch (e) {}
-                @endif
             </script>
             @if ($redirect)
                 <script>

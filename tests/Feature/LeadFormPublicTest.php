@@ -63,6 +63,16 @@ class LeadFormPublicTest extends TestCase
             ->assertDontSee('>Enviar<', escape: false);
     }
 
+    public function test_form_page_no_longer_loads_its_own_google_tag(): void
+    {
+        $form = LeadForm::factory()->create(['analytics_id' => 'G-OLDTAG123']);
+
+        $this->get(route('public.forms.show', $form->token))
+            ->assertOk()
+            ->assertDontSee('googletagmanager.com', escape: false)
+            ->assertDontSee('G-OLDTAG123');
+    }
+
     public function test_inactive_form_returns_404(): void
     {
         $form = LeadForm::factory()->inactive()->create();
@@ -159,7 +169,19 @@ class LeadFormPublicTest extends TestCase
         $this->get(route('public.forms.widget', $widget->token))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/javascript; charset=utf-8')
-            ->assertSee($widget->token);
+            ->assertSee($widget->token)
+            ->assertSee('if (e.data.whatsapp) { aqwWhatsapp(); }', escape: false)
+            ->assertSee('window.gtag_report_conversion();', escape: false);
+    }
+
+    public function test_embed_script_reports_whatsapp_conversion_on_host_page(): void
+    {
+        $form = LeadForm::factory()->create();
+
+        $this->get(route('public.forms.script', $form->token))
+            ->assertOk()
+            ->assertSee('aqwWhatsapp();', escape: false)
+            ->assertSee('window.gtag_report_conversion();', escape: false);
     }
 
     public function test_whatsapp_handoff_link_shown_on_success(): void
@@ -176,7 +198,9 @@ class LeadFormPublicTest extends TestCase
         ])
             ->assertOk()
             ->assertSee('Continuar por WhatsApp')
-            ->assertSee('https://wa.me/525512345678', escape: false);
+            ->assertSee('https://wa.me/525512345678', escape: false)
+            ->assertSee('onclick="aqWhatsappClick(this.href)"', escape: false)
+            ->assertSee("whatsapp: url }, '*')", escape: false);
     }
 
     public function test_whatsapp_button_with_custom_label_on_embedded_form(): void
