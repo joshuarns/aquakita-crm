@@ -83,6 +83,11 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:reports.view')
         ->name('reports');
 
+    // Analítica web del embudo de formularios (vistas → leads → conversión).
+    Volt::route('metricas', 'web-analytics')
+        ->middleware('permission:reports.view')
+        ->name('web-analytics');
+
     // Catálogos de configuración (§3.2).
     Route::middleware('permission:catalogs.manage')->group(function () {
         Volt::route('configuracion', 'catalogs.index')->name('catalogs.index');
