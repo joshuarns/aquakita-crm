@@ -265,39 +265,93 @@ new #[Layout('layouts.app')] class extends Component
             </div>
         </div>
 
-        {{-- KPIs --}}
+        {{-- Resumen estilo Lighthouse: anillo de conversión + métricas con estado --}}
         @php
             $s = $this->summary;
-            $deltaBadge = function (?float $d, bool $invert = false) {
-                if ($d === null) {
-                    return ['—', 'text-slate-400'];
+            $hasData = $s['views'] > 0;
+
+            // Umbrales de conversión de un formulario web (orientativos):
+            // bueno ≥ 5%, aceptable ≥ 2%, bajo < 2%.
+            $convColor = '#94a3b8';
+            $convTone = 'text-slate-400';
+            $convLabel = 'Sin datos';
+            if ($hasData) {
+                if ($s['conv'] >= 5) {
+                    $convColor = '#16a34a'; $convTone = 'text-green-600 dark:text-green-400'; $convLabel = 'Buena';
+                } elseif ($s['conv'] >= 2) {
+                    $convColor = '#f59e0b'; $convTone = 'text-amber-500'; $convLabel = 'Aceptable';
+                } else {
+                    $convColor = '#ef4444'; $convTone = 'text-red-500'; $convLabel = 'Baja';
                 }
-                $up = $d > 0;
-                $good = $invert ? ! $up : $up;
+            }
+
+            // Geometría del anillo (donut).
+            $r = 54; $circ = 2 * M_PI * $r;
+            $pct = max(0, min(100, $s['conv']));
+            $offset = $circ * (1 - $pct / 100);
+
+            $deltaBadge = function (?float $d) {
+                if ($d === null) {
+                    return ['', ''];
+                }
                 $arrow = $d > 0 ? '▲' : ($d < 0 ? '▼' : '•');
-                $tone = $d == 0 ? 'text-slate-400' : ($good ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400');
+                $tone = $d == 0 ? 'text-slate-400' : ($d > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400');
                 return [$arrow.' '.abs($d).'%', $tone];
             };
-            $kpis = [
-                ['Vistas', number_format($s['views']), $deltaBadge($s['views_delta']), 'Impresiones del formulario'],
-                ['Leads', number_format($s['leads']), $deltaBadge($s['leads_delta']), 'Formularios enviados'],
-                ['Conversión', $s['conv'].'%', $deltaBadge($s['conv_delta']), 'Leads ÷ vistas'],
-                ['Rebote', $s['bounce'].'%', [null, ''], 'Vieron y no enviaron'],
+
+            $rows = [
+                ['Vistas', number_format($s['views']), $deltaBadge($s['views_delta']), '#0e7490', 'Impresiones del formulario'],
+                ['Leads', number_format($s['leads']), $deltaBadge($s['leads_delta']), '#0e7490', 'Formularios enviados'],
+                ['Rebote', $s['bounce'].'%', [null, ''], '#cbd5e1', 'Vieron y no enviaron'],
             ];
         @endphp
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            @foreach ($kpis as [$label, $value, $delta, $hint])
-                <div class="card card-pad">
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ $label }}</p>
-                        @if ($delta[0])
-                            <span class="text-xs font-semibold {{ $delta[1] }}">{{ $delta[0] }}</span>
-                        @endif
+        <div class="card card-pad mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                {{-- Anillo de conversión --}}
+                <div class="flex flex-col items-center justify-center text-center">
+                    <div class="relative" style="width:160px;height:160px">
+                        <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                            <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="10" />
+                            <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke="{{ $convColor }}" stroke-width="10" stroke-linecap="round"
+                                    stroke-dasharray="{{ round($circ, 2) }}" stroke-dashoffset="{{ round($offset, 2) }}" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-4xl font-bold {{ $convTone }}">{{ $s['conv'] }}%</span>
+                            <span class="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">Conversión</span>
+                        </div>
                     </div>
-                    <p class="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{{ $value }}</p>
-                    <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ $hint }}</p>
+                    <p class="mt-3 text-sm font-semibold {{ $convTone }}">{{ $convLabel }}</p>
+                    <div class="mt-2 flex items-center gap-3 text-[11px] text-slate-400 dark:text-slate-500">
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-red-500"></span>&lt; 2%</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span>2–5%</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-green-600"></span>≥ 5%</span>
+                    </div>
                 </div>
-            @endforeach
+
+                {{-- Métricas con estado --}}
+                <div class="md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Métricas</p>
+                    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @foreach ($rows as [$label, $value, $delta, $dot, $hint])
+                            <li class="flex items-center justify-between py-3">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="h-2.5 w-2.5 rounded-full" style="background: {{ $dot }}"></span>
+                                    <span>
+                                        <span class="block text-sm font-medium text-slate-800 dark:text-slate-200">{{ $label }}</span>
+                                        <span class="block text-[11px] text-slate-400 dark:text-slate-500">{{ $hint }}</span>
+                                    </span>
+                                </span>
+                                <span class="text-right">
+                                    <span class="block text-xl font-bold tabular-nums text-slate-900 dark:text-white">{{ $value }}</span>
+                                    @if ($delta[0])
+                                        <span class="block text-[11px] font-semibold {{ $delta[1] }}">{{ $delta[0] }}</span>
+                                    @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
         </div>
 
         {{-- Gráfica de tendencia --}}
